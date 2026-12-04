@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Market Performance & Insights</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary-green: #2e7d32; --light-green: #e8f5e9; --border-green: #81c784; --bg-page: #f3f7f4; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg-page); color: #1f2937; }
+        .navbar { background: var(--primary-green); color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+        .nav-tabs button { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-left: 8px; }
+        .nav-tabs button.active { background: #fff; color: var(--primary-green); }
+        .container { max-width: 1420px; margin: 18px auto; padding: 0 18px; }
+        .dash-banner { background: #fff; border: 2px solid var(--border-green); border-radius: 8px; padding: 10px; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--primary-green); margin-bottom: 14px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
+        .kpi-card { background: #fff; border: 1.5px solid var(--border-green); border-radius: 8px; padding: 10px; text-align: center; }
+        .kpi-label { font-size: 0.78rem; color: #b45309; font-weight: 600; margin-bottom: 4px; }
+        .kpi-value { font-size: 1.2rem; font-weight: 800; }
+        .main-grid { display: grid; grid-template-columns: 220px 1fr; gap: 12px; }
+        .sidebar { background: var(--light-green); border: 1.5px solid var(--border-green); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+        .filter-box label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--primary-green); margin-bottom: 5px; }
+        .filter-box select { width: 100%; padding: 7px; border-radius: 5px; border: 1px solid #9ca3af; background: #fff; }
+        .reset-btn { background: var(--primary-green); color: #fff; border: none; padding: 9px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+        .charts-area { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .chart-card { background: #fff; border: 1.5px solid var(--border-green); border-radius: 8px; padding: 12px; min-height: 270px; display: flex; flex-direction: column; }
+        .chart-title { font-size: 0.88rem; font-weight: 700; color: #b45309; text-align: center; margin-bottom: 8px; }
+        .chart-wrap { position: relative; flex: 1; width: 100%; }
+        .treemap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; }
+        .tm-cell { background: #3b7a9e; color: #fff; border-radius: 4px; padding: 6px; font-size: 0.72rem; display: flex; flex-direction: column; justify-content: center; }
+        .tm-cell:nth-child(even) { background: #5a9bb8; }
+        .hidden { display: none; }
+        .story-container { background: #fff; border: 2px solid var(--border-green); border-radius: 8px; padding: 20px; }
+        .story-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+        .scene-btn { padding: 10px 14px; border: 1.5px solid var(--border-green); background: var(--light-green); border-radius: 6px; cursor: pointer; font-weight: 600; flex: 1; }
+        .scene-btn.active { background: var(--primary-green); color: #fff; }
+        .scene-panel { padding: 16px; background: #f9fafb; border-radius: 8px; line-height: 1.6; }
+        @media (max-width: 1000px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .main-grid, .charts-area { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <h1>⚡ Electric Vehicle Market Performance & Insights</h1>
+    <div class="nav-tabs">
+        <button id="tabDashboard" class="active" onclick="switchView('dashboard')">Interactive Dashboard</button>
+        <button id="tabStory" onclick="switchView('story')">Executive Story (5 Scenes)</button>
+    </div>
+</div>
+<div class="container">
+    <div id="dashboardView">
+        <div class="dash-banner">EV Market Performance & Insights</div>
+        <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Manufacturers</div><div class="kpi-value" id="kpiMfg">200</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total EV Models</div><div class="kpi-value" id="kpiModels">17,980</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Annual EV Sales</div><div class="kpi-value" id="kpiSales">1,550.7M Units</div></div>
+            <div class="kpi-card"><div class="kpi-label">Average Customer Rating</div><div class="kpi-value" id="kpiRating">4.09 / 5</div></div>
+            <div class="kpi-card"><div class="kpi-label">Average Driving Range</div><div class="kpi-value" id="kpiRange">324.54 KM</div></div>
+            <div class="kpi-card"><div class="kpi-label">Average Battery Capacity</div><div class="kpi-value" id="kpiBattery">78.2 kWh</div></div>
+        </div>
+        <div class="main-grid">
+            <div class="sidebar">
+                <div class="filter-box"><label>Manufacturing Country</label><select id="countryFilter" onchange="fetchDashboardData()">{% for c in countries %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+                <div class="filter-box"><label>Manufacturer</label><select id="mfgFilter" onchange="fetchDashboardData()">{% for m in manufacturers %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
+                <div class="filter-box"><label>EV Category</label><select id="catFilter" onchange="fetchDashboardData()">{% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</select></div>
+                <button class="reset-btn" onclick="resetFilters()">Reset All Filters</button>
+            </div>
+            <div class="charts-area">
+                <div class="chart-card"><div class="chart-title">EV Category Performance & Distribution</div><div class="chart-wrap"><canvas id="categoryChart"></canvas></div></div>
+                <div class="chart-card"><div class="chart-title">Market Share by Manufacturer (M Units)</div><div class="chart-wrap"><canvas id="mfgChart"></canvas></div></div>
+                <div class="chart-card"><div class="chart-title">Customer Rating Records by EV Category</div><div class="treemap-grid" id="treemapGrid"></div></div>
+                <div class="chart-card"><div class="chart-title">Annual EV Sales Trend by Model Year</div><div class="chart-wrap"><canvas id="yearlyChart"></canvas></div></div>
+                <div class="chart-card"><div class="chart-title">Battery Technology Market Share (%)</div><div class="chart-wrap"><canvas id="batteryChart"></canvas></div></div>
+                <div class="chart-card"><div class="chart-title">EV Distribution by Manufacturing Country</div><div class="chart-wrap"><canvas id="countryChart"></canvas></div></div>
+            </div>
+        </div>
+    </div>
+    <div id="storyView" class="hidden">
+        <div class="story-container">
+            <h2 style="color: var(--primary-green); margin-bottom: 12px;">Strategic EV Market Intelligence Story</h2>
+            <div class="story-nav">
+                <button class="scene-btn active" onclick="showScene(0, this)">Scene 1: Market Overview</button>
+                <button class="scene-btn" onclick="showScene(1, this)">Scene 2: Category Leaders</button>
+                <button class="scene-btn" onclick="showScene(2, this)">Scene 3: Manufacturer Share</button>
+                <button class="scene-btn" onclick="showScene(3, this)">Scene 4: Battery & Range</button>
+                <button class="scene-btn" onclick="showScene(4, this)">Scene 5: Global Footprint</button>
+            </div>
+            <div id="sceneContent" class="scene-panel"></div>
+        </div>
+    </div>
+</div>
+<script>
+    let charts = {};
+    const scenes = [
+        { title: "Scene 1: Global EV Market Scale (2018–2026)", body: "Covers 200,000 vehicle records, 17,980 models, and 200 manufacturers generating 1,550.7M annual sales units with a 4.09/5 customer satisfaction average." },
+        { title: "Scene 2: Category Performance (Emily Johnson)", body: "Two-Wheeler Scooters (19,652), Sedans (17,234), Hatchbacks (17,142), and Compact SUVs (17,137) lead unit volume across urban and family segments." },
+        { title: "Scene 3: Manufacturer Market Share (David Chen)", body: "AmpereWorks (9.45M), CircuitWorks (8.92M), MomentumMobility (8.78M), SurgeDynamics (8.76M), and TerraMotors (8.75M) top annual sales." },
+        { title: "Scene 4: Battery Tech & Range (Dr. Sarah Williams)", body: "NMC (33.8%) and LFP (32.0%) dominate battery adoption, supporting an average range of 324.54 km and 78.2 kWh capacity." },
+        { title: "Scene 5: Manufacturing Country Distribution", body: "Production spans 10 key hubs led by India, South Korea, UK, USA, China, and Germany." }
+    ];
+    function showScene(i, b) {
+        document.querySelectorAll('.scene-btn').forEach(x => x.classList.remove('active'));
+        if (b) b.classList.add('active');
+        document.getElementById('sceneContent').innerHTML = `<h3>${scenes[i].title}</h3><p>${scenes[i].body}</p>`;
+    }
+    function switchView(v) {
+        document.getElementById('tabDashboard').classList.toggle('active', v === 'dashboard');
+        document.getElementById('tabStory').classList.toggle('active', v === 'story');
+        document.getElementById('dashboardView').classList.toggle('hidden', v !== 'dashboard');
+        document.getElementById('storyView').classList.toggle('hidden', v !== 'story');
+    }
+    function resetFilters() {
+        document.getElementById('countryFilter').value = 'All';
+        document.getElementById('mfgFilter').value = 'All';
+        document.getElementById('catFilter').value = 'All';
+        fetchDashboardData();
+    }
+    function renderChart(id, type, labels, data, colors, horizontal = false) {
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(document.getElementById(id).getContext('2d'), {
+            type, data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: type === 'line' ? '#2e7d32' : '#fff', borderWidth: 2, fill: false }] },
+            options: { indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: type === 'pie', position: 'right' } } }
+        });
+    }
+    async function fetchDashboardData() {
+        const q = `country=${encodeURIComponent(document.getElementById('countryFilter').value)}&manufacturer=${encodeURIComponent(document.getElementById('mfgFilter').value)}&category=${encodeURIComponent(document.getElementById('catFilter').value)}`;
+        const d = await (await fetch(`/api/dashboard-data?${q}`)).json();
+        document.getElementById('kpiMfg').innerText = d.kpis.total_manufacturers.toLocaleString();
+        document.getElementById('kpiModels').innerText = d.kpis.total_models.toLocaleString();
+        document.getElementById('kpiSales').innerText = `${d.kpis.total_sales_m.toLocaleString()}M Units`;
+        document.getElementById('kpiRating').innerText = `${d.kpis.avg_rating} / 5`;
+        document.getElementById('kpiRange').innerText = `${d.kpis.avg_range} KM`;
+        document.getElementById('kpiBattery').innerText = `${d.kpis.avg_battery} kWh`;
+        renderChart('categoryChart', 'bar', d.category_chart.labels, d.category_chart.values, ['#2e7d32','#6b7280','#2b7a78','#d97706','#dc2626','#2563eb','#7c3aed','#059669']);
+        renderChart('mfgChart', 'bar', d.manufacturer_chart.labels, d.manufacturer_chart.values, ['#ea580c','#64748b','#78716c','#9ca3af','#a8a29e','#d6d3d1'], true);
+        document.getElementById('treemapGrid').innerHTML = d.treemap_chart.slice(0, 9).map(x => `<div class="tm-cell"><strong>${x.category}</strong><span>${x.records.toLocaleString()} | ★ ${x.avg_rating}</span></div>`).join('');
+        renderChart('yearlyChart', 'line', d.yearly_chart.labels, d.yearly_chart.values, '#2e7d32');
+        renderChart('batteryChart', 'pie', d.battery_chart.labels, d.battery_chart.values, ['#1d4ed8','#059669','#d97706','#dc2626','#6b7280']);
+        renderChart('countryChart', 'bar', d.country_chart.labels, d.country_chart.vehicles, '#2e7d32');
+    }
+    showScene(0);
+    fetchDashboardData();
+</script>
+</body>
+</html>
